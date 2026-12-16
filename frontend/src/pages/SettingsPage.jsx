@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Icon from "../components/Icon.jsx";
+import { getUserSettings, updateUserSettings, USE_BACKEND } from "../services/api.js";
 
 const content = {
   settings: {
@@ -44,7 +45,46 @@ function Switch({ checked, onChange, label }) {
 export default function SettingsPage({ type, onLogout }) {
   const page = content[type];
   const [values, setValues] = useState({});
+  const [settingsError, setSettingsError] = useState("");
   const read = (key, fallback) => values[`${type}-${key}`] ?? fallback;
+
+  useEffect(() => {
+    if (!USE_BACKEND) return;
+    let active = true;
+    getUserSettings()
+      .then(({ preferences = {}, privacy_settings: privacySettings = {} }) => {
+        if (!active) return;
+        const loaded = {};
+        for (const [label, , initial] of content[type].items) {
+          const value = type === "privacy" && label === "Save conversation history"
+            ? privacySettings.save_conversations
+            : preferences[label];
+          loaded[`${type}-${label}`] = value ?? initial;
+        }
+        setValues((current) => ({ ...current, ...loaded }));
+      })
+      .catch((error) => setSettingsError(error.message));
+    return () => { active = false; };
+  }, [type]);
+
+  async function toggle(label, initial) {
+    const key = `${type}-${label}`;
+    const next = !read(label, initial);
+    const previous = read(label, initial);
+    setValues((current) => ({ ...current, [key]: next }));
+    setSettingsError("");
+    if (!USE_BACKEND) return;
+    try {
+      if (type === "privacy" && label === "Save conversation history") {
+        await updateUserSettings({ privacy_settings: { save_conversations: next } });
+      } else {
+        await updateUserSettings({ preferences: { [label]: next } });
+      }
+    } catch (error) {
+      setValues((current) => ({ ...current, [key]: previous }));
+      setSettingsError(error.message);
+    }
+  }
 
   return (
     <main className="info-view">
@@ -65,11 +105,12 @@ export default function SettingsPage({ type, onLogout }) {
               <Switch
                 checked={read(label, initial)}
                 label={label}
-                onChange={() => setValues((v) => ({ ...v, [`${type}-${label}`]: !read(label, initial) }))}
+                onChange={() => toggle(label, initial)}
               />
             </div>
           ))}
         </div>
+        {settingsError && <p className="form-error" role="alert">{settingsError}</p>}
         <button className="text-button" onClick={onLogout} type="button">
           <Icon name="logout" size={17} /> Log out
         </button>

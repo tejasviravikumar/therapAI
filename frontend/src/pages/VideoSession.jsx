@@ -1,7 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { TypingIndicator } from "../components/ChatPanel.jsx";
 import Icon from "../components/Icon.jsx";
-import { openSessionSocket, sendChatMessage } from "../services/api.js";
+import {
+  endVideoSession,
+  openSessionSocket,
+  sendChatMessage,
+  startVideoSession,
+  updateVideoSession,
+} from "../services/api.js";
 
 let counter = 0;
 const uid = () => `v-${Date.now()}-${counter++}`;
@@ -56,6 +62,7 @@ export default function VideoSession({ onBackToChat }) {
   const socketRef = useRef(null);
   const mounted = useRef(true);
   const sessionId = useRef(uid());
+  const backendSessionId = useRef(null);
 
   const stopAll = useCallback(() => {
     streamRef.current?.getTracks().forEach((track) => track.stop());
@@ -69,6 +76,10 @@ export default function VideoSession({ onBackToChat }) {
     return () => {
       mounted.current = false;
       stopAll();
+      if (backendSessionId.current !== null) {
+        endVideoSession(backendSessionId.current).catch(() => {});
+        backendSessionId.current = null;
+      }
     };
   }, [stopAll]);
 
@@ -98,10 +109,18 @@ export default function VideoSession({ onBackToChat }) {
         return;
       }
       streamRef.current = stream;
+      try {
+        const record = await startVideoSession({ cameraEnabled: true, microphoneEnabled: true, consentGiven: true });
+        backendSessionId.current = record.id;
+      } catch (apiError) {
+        setNotice(apiError.message);
+      }
       socketRef.current = openSessionSocket(sessionId.current, {
         onMessage: (event) => {
           if (event.type === "reply") {
             setMessages((list) => [...list, { id: uid(), role: "assistant", text: event.text }]);
+          } else if (event.type === "error") {
+            setMessages((list) => [...list, { id: uid(), role: "assistant", text: event.detail }]);
           }
         },
       });
@@ -129,6 +148,9 @@ export default function VideoSession({ onBackToChat }) {
       track.enabled = next;
     });
     setMicOn(next);
+    if (backendSessionId.current !== null) {
+      updateVideoSession(backendSessionId.current, { microphone_enabled: next }).catch(() => {});
+    }
   }
 
   async function toggleCamera() {
@@ -142,6 +164,9 @@ export default function VideoSession({ onBackToChat }) {
         stream.removeTrack(track);
       });
       setCamOn(false);
+      if (backendSessionId.current !== null) {
+        updateVideoSession(backendSessionId.current, { camera_enabled: false }).catch(() => {});
+      }
       return;
     }
     try {
@@ -152,12 +177,19 @@ export default function VideoSession({ onBackToChat }) {
       }
       camera.getVideoTracks().forEach((track) => stream.addTrack(track));
       setCamOn(true);
+      if (backendSessionId.current !== null) {
+        updateVideoSession(backendSessionId.current, { camera_enabled: true }).catch(() => {});
+      }
     } catch {
       setNotice("Couldn’t turn the camera back on. Check your browser permissions.");
     }
   }
 
   function endSession() {
+    if (backendSessionId.current !== null) {
+      endVideoSession(backendSessionId.current).catch(() => {});
+      backendSessionId.current = null;
+    }
     stopAll();
     setMessages([]);
     setTyping(false);

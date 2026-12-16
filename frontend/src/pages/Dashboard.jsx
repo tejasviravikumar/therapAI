@@ -1,9 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import ChatPanel from "../components/ChatPanel.jsx";
 import Icon from "../components/Icon.jsx";
 import Sidebar from "../components/Sidebar.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
-import { sendChatMessage } from "../services/api.js";
+import { createChatSession, getConversation, listConversations, sendChatMessage, USE_BACKEND } from "../services/api.js";
 import SettingsPage from "./SettingsPage.jsx";
 import VideoSession from "./VideoSession.jsx";
 
@@ -43,9 +43,20 @@ export default function Dashboard({ section, navigate }) {
   const { user, logout } = useAuth();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [conversations, setConversations] = useState(seed);
+  const [conversations, setConversations] = useState(USE_BACKEND ? [] : seed);
   const [activeId, setActiveId] = useState(null); // null = fresh, empty chat
   const [typingId, setTypingId] = useState(null);
+
+  useEffect(() => {
+    if (!USE_BACKEND) return;
+    let active = true;
+    listConversations()
+      .then((items) => {
+        if (active) setConversations(items.map((item) => ({ id: String(item.id), title: item.title, messages: [] })));
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, []);
 
   const active = conversations.find((c) => c.id === activeId) ?? null;
 
@@ -63,7 +74,24 @@ export default function Dashboard({ section, navigate }) {
   async function send(text) {
     let id = activeId;
     if (!id) {
-      id = uid();
+      if (USE_BACKEND) {
+        try {
+          id = (await createChatSession()).session_id;
+        } catch (error) {
+          const failedId = uid();
+          setConversations((list) => [
+            { id: failedId, title: titleFrom(text), messages: [
+              { id: uid(), role: "user", text },
+              { id: uid(), role: "assistant", text: error.message },
+            ] },
+            ...list,
+          ]);
+          setActiveId(failedId);
+          return;
+        }
+      } else {
+        id = uid();
+      }
       setConversations((list) => [
         { id, title: titleFrom(text), messages: [{ id: uid(), role: "user", text }] },
         ...list,
@@ -98,9 +126,19 @@ export default function Dashboard({ section, navigate }) {
           setActiveId(null);
           go("chat");
         }}
-        onSelect={(id) => {
-          setActiveId(id);
+        onSelect={async (id) => {
+          setActiveId(String(id));
           go("chat");
+          if (USE_BACKEND) {
+            try {
+              const conversation = await getConversation(id);
+              setConversations((list) => list.map((item) => item.id === String(id)
+                ? { ...item, messages: conversation.messages.map((message) => ({ ...message, id: String(message.id) })) }
+                : item));
+            } catch (error) {
+              append(String(id), { role: "assistant", text: error.message });
+            }
+          }
         }}
         onToggle={() => setCollapsed((value) => !value)}
         section={section}

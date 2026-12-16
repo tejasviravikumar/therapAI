@@ -15,7 +15,8 @@
 
 export const API_BASE_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8000/api";
 export const WS_BASE_URL = import.meta.env.VITE_WS_URL ?? "ws://localhost:8000/ws";
-export const USE_BACKEND = import.meta.env.VITE_USE_BACKEND === "true";
+// Use the real backend by default; demo mode remains available by explicitly setting false.
+export const USE_BACKEND = import.meta.env.VITE_USE_BACKEND !== "false";
 
 const TOKEN_KEY = "empath.token";
 const USER_KEY = "empath.user";
@@ -30,7 +31,14 @@ export class ApiError extends Error {
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export const session = {
-  token: () => localStorage.getItem(TOKEN_KEY),
+  token() {
+    const token = localStorage.getItem(TOKEN_KEY);
+    if (token === "demo-token") {
+      this.clear();
+      return null;
+    }
+    return token;
+  },
   user() {
     try {
       return JSON.parse(localStorage.getItem(USER_KEY));
@@ -96,6 +104,45 @@ export async function requestPasswordReset(email) {
   if (USE_BACKEND) return request("/auth/forgot-password", { method: "POST", body: { email } });
   await wait(700);
   return null;
+}
+
+export async function getUserSettings() {
+  return request("/users/me/settings");
+}
+
+export async function updateUserSettings(settings) {
+  return request("/users/me/settings", { method: "PATCH", body: settings });
+}
+
+export async function startVideoSession({ cameraEnabled, microphoneEnabled, consentGiven }) {
+  return request("/video-sessions", {
+    method: "POST",
+    body: {
+      camera_enabled: cameraEnabled,
+      microphone_enabled: microphoneEnabled,
+      consent_given: consentGiven,
+    },
+  });
+}
+
+export async function updateVideoSession(sessionId, state) {
+  return request(`/video-sessions/${sessionId}`, { method: "PATCH", body: state });
+}
+
+export async function endVideoSession(sessionId) {
+  return request(`/video-sessions/${sessionId}/end`, { method: "POST" });
+}
+
+export async function createChatSession() {
+  return request("/chat/sessions", { method: "POST", body: {} });
+}
+
+export async function listConversations() {
+  return request("/conversations");
+}
+
+export async function getConversation(conversationId) {
+  return request(`/conversations/${conversationId}`);
 }
 
 const demoReplies = [

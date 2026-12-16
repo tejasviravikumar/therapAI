@@ -65,7 +65,7 @@ export default function SignUp({ navigate }) {
         <TextField autoComplete="email" id="email" label="Email" type="email" {...bind("email")} />
         <PasswordField
           autoComplete="new-password"
-          hint="At least 8 characters, with a letter and a number."
+          hint="At least 10 characters, with a letter and a number."
           id="password"
           label="Password"
           {...bind("password")}

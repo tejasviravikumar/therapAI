@@ -1,0 +1,16 @@
+{
+  "seed": 17,
+  "vocab_limit": 20000,
+  "max_length": 100,
+  "embedding_dim": 128,
+  "hidden_dim": 128,
+  "layers": 2,
+  "dropout": 0.3,
+  "batch_size": 64,
+  "epochs": 25,
+  "learning_rate": 0.001,
+  "weight_decay": 0.01,
+  "gradient_clip": 1.0,
+  "patience": 4,
+  "class_weighting": true
+}

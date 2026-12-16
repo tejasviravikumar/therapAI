@@ -1,0 +1,9 @@
+[
+  {"topic":"academic_stress","keywords":["exam","assignment","school","study","deadline","class"],"support":"Academic pressure can make everything feel urgent. It may help to name the one task that matters most today, then choose a first step small enough to do in ten minutes."},
+  {"topic":"loneliness","keywords":["alone","lonely","friend","isolated","nobody"],"support":"Feeling disconnected can be painful. Is there one person you would feel comfortable checking in with, even with a simple message?"},
+  {"topic":"anxiety","keywords":["anxious","anxiety","worry","panic","nervous","overwhelmed"],"support":"When worry is loud, try noticing five things you see, four things you feel, and three things you hear. This is a grounding exercise, not treatment. What feels most pressing right now?"},
+  {"topic":"anger","keywords":["angry","anger","furious","irritated","mad"],"support":"It sounds like something has really frustrated you. If it feels okay, take a moment before responding and notice what boundary or need feels affected."},
+  {"topic":"low_motivation","keywords":["motivation","unmotivated","can't start","cannot start","pointless","tired"],"support":"Starting can be hard when energy is low. Would choosing one very small next step feel manageable, or would you rather talk about what is getting in the way?"},
+  {"topic":"grounding","keywords":["grounding","breathe","calm down","overwhelmed"],"support":"You could try a gentle reset: let your feet rest on the floor, look around, and slowly name a few things you notice. You can stop at any time."},
+  {"topic":"reflection","keywords":["understand","why do i feel","confused","reflect"],"support":"A reflection prompt, if useful: what happened, what did you notice in yourself, and what would you need from someone right now? You can answer only the part that feels comfortable."}
+]
